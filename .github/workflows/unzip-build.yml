@@ -1,0 +1,27 @@
+name: Unzip Build
+
+on:
+  push:
+    paths:
+      - '.github/workflows/unzip-build.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract ZIP into repo root
+        run: |
+          unzip -o quds-store-app-build.zip -d .
+          rm -f quds-store-app-build.zip
+          rm -f .github/workflows/unzip-build.yml
+      - name: Commit extracted files
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet || git commit -m "Deploy new build from ZIP"
+          git push
