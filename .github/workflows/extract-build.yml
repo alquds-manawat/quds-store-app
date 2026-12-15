@@ -1,0 +1,46 @@
+name: Extract build
+on:
+  push:
+    paths:
+      - "quds-store-app-build.zip"
+      - ".github/workflows/extract-build.yml"
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract build into repo root
+        run: |
+          set -euo pipefail
+          test -f quds-store-app-build.zip
+          rm -rf /tmp/build_extract
+          mkdir -p /tmp/build_extract
+          unzip -o quds-store-app-build.zip -d /tmp/build_extract
+          echo "ZIP contents:"
+          find /tmp/build_extract -maxdepth 2 -print | sort
+          SRC="/tmp/build_extract"
+          if [ ! -f "$SRC/index.html" ]; then
+            FOUND="$(find /tmp/build_extract -mindepth 2 -maxdepth 3 -name index.html | head -n 1)"
+            if [ -n "$FOUND" ]; then
+              SRC="$(dirname "$FOUND")"
+            fi
+          fi
+          echo "Extracting from: $SRC"
+          cp -a "$SRC"/. ./
+          rm -f quds-store-app-build.zip
+          rm -f .github/workflows/extract-build.yml
+          rmdir .github/workflows 2>/dev/null || true
+          rmdir .github 2>/dev/null || true
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git status --short
+          if git diff --cached --quiet; then
+            echo "No changes to commit"
+          else
+            git commit -m "Update app build from ZIP"
+            git push
+          fi
