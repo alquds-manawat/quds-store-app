@@ -1,0 +1,25 @@
+name: Extract build ZIP
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'quds-store-app-build.zip'
+      - '.github/workflows/extract-build.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract ZIP into repository root
+        run: |
+          unzip -o quds-store-app-build.zip -d .
+          rm -f quds-store-app-build.zip
+          rm -f .github/workflows/extract-build.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Update app build from ZIP" || echo "No changes to commit"
+          git push
